@@ -59,7 +59,7 @@ def resolve_epci(nom: str) -> str:
 
     Important:
         - Si status vaut "resolved", utilise le résultat.
-        - Si status vaut "ambiguous", choisi le territoire situé en Hauts-de-France et ayant étant en EPCI à fiscalité propre (CC, CA, CU, Métropole)
+        - Si status vaut "ambiguous", choisi le territoire situé en Hauts-de-France.
         - Ne rappelle pas cet outil avec exactement la même
           requête lorsqu'il retourne "ambiguous".
         - Si status vaut "not_found", informe l'utilisateur.
@@ -159,6 +159,7 @@ def resolve_epci(nom: str) -> str:
 def sum_values(values: list[float]) -> float:
     """
     Calcule la somme d'une liste de valeurs numériques.
+    A utiliser systématiquement quand ne réponse nécessite de sommer plusieurs valeurs.
 
     Args:
         values: Liste des nombres à additionner.
@@ -173,10 +174,18 @@ def sum_values(values: list[float]) -> float:
 # --------------------------------------------------
 
 @tool
-def get_wastes(siren: str, annee: int) -> str:
+def get_household_wastes(siren: str, annee: int) -> str:
     """
-    Récupère les données de déchets collectés pour un EPCI
+    Récupère les données de déchets ménagers collectés pour un EPCI
     et une année donnée.
+    
+    Les types de déchets peuvent notamment inclure :
+      - OMR : Ordures ménagères résiduelles
+      - Biodéchets
+      - Recyclables
+      - Encombrants
+      - Déchets dangereux
+      - D3E ou DEEE : Déchets d’Équipements Électriques et Électroniques
 
     Args:
         siren: Code SIREN de l'EPCI (9 chiffres).
@@ -184,7 +193,7 @@ def get_wastes(siren: str, annee: int) -> str:
     """
 
     if annee < 2017 or (annee <= 2023 and annee % 2 == 0): # année SANS enquête : avant 2017, paire entre 2017 et 2023
-        return f"Aucune enquête n'a été réalisé en {annee}. Il faut l'indiquer à l'utilisateur"
+        return f"Aucune enquête n'a été menée en {annee}. Il faut l'indiquer à l'utilisateur sans pousser plus loin la réflexion."
 
 
 
@@ -252,7 +261,7 @@ def get_wastes(siren: str, annee: int) -> str:
 # --------------------------------------------------
 
 agent = ToolCallingAgent(
-    tools=[get_wastes, resolve_epci, sum_values],
+    tools=[get_household_wastes, resolve_epci, sum_values],
     model=model,
     max_steps=10,
     instructions="""
