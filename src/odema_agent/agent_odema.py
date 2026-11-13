@@ -58,7 +58,7 @@ def resolve_epci(nom: str) -> str:
         - results: liste des EPCI correspondants.
 
     Important:
-        - Si status vaut "resolved", utilise le résultat.
+        - Si status vaut "resolved", utilise le résultat. Ne pas réaliser de nouvelle résolution par la suite.
         - Si status vaut "ambiguous", choisi le territoire situé en Hauts-de-France.
         - Ne rappelle pas cet outil avec exactement la même
           requête lorsqu'il retourne "ambiguous".
@@ -160,6 +160,8 @@ def sum_values(values: list[float]) -> float:
     """
     Calcule la somme d'une liste de valeurs numériques.
     A utiliser systématiquement quand ne réponse nécessite de sommer plusieurs valeurs.
+    Ne jamais appeler cet outil plusieurs fois avec exactement les mêmes valeurs.
+
 
     Args:
         values: Liste des nombres à additionner.
@@ -174,10 +176,14 @@ def sum_values(values: list[float]) -> float:
 # --------------------------------------------------
 
 @tool
-def get_household_wastes(siren: str, annee: int) -> str:
+def get_household_wastes(
+    siren: str, 
+    annee: int, 
+    details: list[str] = []) -> str:
     """
-    Récupère les données de déchets ménagers collectés pour un EPCI
-    et une année donnée.
+    Récupère les tonnages de déchets ménagers collectés pour un EPCI
+    et une année donnée. Les données indique le type de déchets collecté (lib_dechet) et le mode de traitement vers
+    lequel il est orienté (lib_traitement).
     
     Les types de déchets peuvent notamment inclure :
       - OMR : Ordures ménagères résiduelles
@@ -186,10 +192,39 @@ def get_household_wastes(siren: str, annee: int) -> str:
       - Encombrants
       - Déchets dangereux
       - D3E ou DEEE : Déchets d’Équipements Électriques et Électroniques
+      
+    Les déchets peuvent faire l'objet de différents modes de traitement :
+
+      - Valorisation matière : recyclage, réemploi, compostage...
+      - Valorisation énergétique : incinération avec récupération d'énergie.
+      - Élimination : stockage en installation de stockage de déchets (ISDND),
+        incinération sans valorisation énergétique, etc.
+
+      Attention :
+      La nature du déchet (OMR, verre, biodéchets, gravats...) ne permet pas
+      à elle seule de déterminer son mode de traitement.
+      
+    Gestion des dimensions de restitution :
+
+    - Si l'utilisateur ne demande pas de ventilation par type de déchet,
+      ne pas inclure "lib_dechet" dans group_by.
+
+    - Si l'utilisateur ne demande pas de ventilation par type de traitement,
+      ne pas inclure "lib_traitement" dans group_by.
+
+    - Si l'utilisateur demande une ventilation par type de déchet
+      ET par type de traitement, inclure les deux dimensions dans group_by.
+
+    - Si aucune ventilation n'est demandée, utiliser group_by=[]
+      pour obtenir le tonnage global.
 
     Args:
         siren: Code SIREN de l'EPCI (9 chiffres).
         annee: Année de collecte des déchets.
+        details: Liste des dimensions à détailler dans les résultats.
+            Valeurs possibles :
+            - "lib_dechet" : détail par type de déchet.
+            - "lib_traitement" : détail par type de traitement.
     """
 
     if annee < 2017 or (annee <= 2023 and annee % 2 == 0): # année SANS enquête : avant 2017, paire entre 2017 et 2023
@@ -244,13 +279,16 @@ def get_household_wastes(siren: str, annee: int) -> str:
 
     df = pd.DataFrame(records)
     
-    result = (
-        df.groupby("lib_dechet", dropna=False)
-        .agg(
-            tonnage=("tonnage", "sum")
+    if details:
+        result = (
+            df.groupby(details, dropna=False)
+            .agg(tonnage=("tonnage", "sum"))
+            .reset_index()
         )
-        .reset_index()
-    )
+    else:
+        result = pd.DataFrame({
+            "tonnage": [df["tonnage"].sum()]
+        })
 
     #return df
     return result.to_csv(index=False, float_format="%.2f")
@@ -275,16 +313,22 @@ agent = ToolCallingAgent(
 
     Lorsque tu réponds :
     - Reformule les résultats en phrases naturelles.
+    - Mettre en évidence le résultat principal.
     - Rappel le territoire concerné (nom du territoire résolu avec l'outil resolve_epci et code SIREN). 
     - Rappel l'année concernée.
-    - Précise toujours l'unité.
+    - Toujours associer une unité à une valeur numérique lorsqu'elle représente une mesure (tonnage, distance, surface, pourcentage, etc.).
     - Précise également les libellés de déchets utilisés.
     - Ne restitue jamais une valeur brute sans contexte.
     - N'invente aucune information absente des données.
     - Ne déduis jamais un mode de traitement, une destination ou une caractéristique
       qui n'est pas explicitement présente dans les données.
     - Si tu donnes un chiffre, précise bien quand le libellé de déchets n'est pas exactement le même que celui indiqué par l'utilisateur.
-    - Si tu réalises une opération mathématique sur les données, indique bien ce que tu as fais.
+    - Si tu réalises une opération mathématique sur les données, indique le (sans le détail complet).
+    - Lorsqu'une ventilation est pertinente, privilégie une liste à puces
+      plutôt qu'une longue phrase ou une succession de valeurs.
+    - Regroupe les catégories lorsque cela améliore la lisibilité,
+      sans perdre d'information utile.
+    
     """
 )
 
@@ -295,21 +339,5 @@ agent = ToolCallingAgent(
 if __name__ == "__main__":
 
     question = input("Ta question : ")
-
     result = agent.run(question)
 
-    print("\nRéponse de l'agent :")
-    print(result)
-    
-    if False :
-      for step in agent.memory.steps:
-        print("\n--- STEP ---")
-        print(step)
-        
-        if hasattr(step, "model_output_message"):
-            print("\n--- MODEL OUTPUT ---")
-            print(step.model_output_message)
-        
-        if hasattr(step, "action_output"):
-            print("\n--- ACTION OUTPUT ---")
-            print(step.action_output)
