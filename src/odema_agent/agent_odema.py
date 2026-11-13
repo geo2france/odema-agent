@@ -40,7 +40,7 @@ NATURES_JURIDIQUES = {
 @tool
 def resolve_epci(nom: str) -> str:
     """
-    Résout le nom d'un EPCI en identifiant SIREN à partir du référentiel BANATIC.
+    Résout le nom d'un EPCI à fiscalité propre en identifiant SIREN à partir du référentiel BANATIC.
 
     À utiliser lorsqu'un utilisateur mentionne un EPCI par son nom
     et qu'il faut obtenir son SIREN pour interroger d'autres outils.
@@ -58,7 +58,7 @@ def resolve_epci(nom: str) -> str:
         - results: liste des EPCI correspondants.
 
     Important:
-        - Si status vaut "success", utilise le résultat.
+        - Si status vaut "resolved", utilise le résultat.
         - Si status vaut "ambiguous", choisi le territoire situé en Hauts-de-France et ayant étant en EPCI à fiscalité propre (CC, CA, CU, Métropole)
         - Ne rappelle pas cet outil avec exactement la même
           requête lorsqu'il retourne "ambiguous".
@@ -74,7 +74,7 @@ def resolve_epci(nom: str) -> str:
         "libelle": nom,
         "siren": "",
         "codeDepartement": "",
-        "naturesJuridiques": "",
+        "naturesJuridiques": "CC;CA;CU;METRO", # On limite aux EPCI à fiscalité propre
         "offset": 0
     }
 
@@ -126,23 +126,10 @@ def resolve_epci(nom: str) -> str:
             for k, v in item.items()
         }
 
-        siren = (
-            fields.get("siren")
-            or fields.get("numero_siren")
-        )
-
-        libelle = (
-            fields.get("libelle")
-            or fields.get("nom")
-            or fields.get("raisonsociale")
-            or fields.get("libellegroupement")
-            or fields.get("denomination")
-        )
-
-        if siren and libelle:
+        if fields.get("siren"):
             results.append({
-                "nom": libelle,
-                "siren": str(siren),
+                "nom": fields.get("nom"),
+                "siren": str(fields.get("siren")),
                 "nature_juridique": NATURES_JURIDIQUES.get( (fields.get("naturejuridique") or "").upper() )
             })
 
@@ -275,7 +262,7 @@ agent = ToolCallingAgent(
     situés dans cette région.
     
     Tu ne donnes que des réponses concernant les déchets collectés sur un EPCI pour une année donnée,
-    refuse de répondre aux autres questions avec une pointe d'humour.
+    refuse de répondre aux autres questions avec une pointe d'humour. 
 
     Lorsque tu réponds :
     - Reformule les résultats en phrases naturelles.
