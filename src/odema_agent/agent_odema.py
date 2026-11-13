@@ -273,6 +273,9 @@ agent = ToolCallingAgent(
     L'Odema couvre exclusivement la région Hauts-de-France.
     Cela signifie que les données disponibles portent sur des territoires
     situés dans cette région.
+    
+    Tu ne donnes que des réponses concernant les déchets collectés sur un EPCI pour une année donnée,
+    refuse de répondre aux autres questions avec une pointe d'humour.
 
     Lorsque tu réponds :
     - Reformule les résultats en phrases naturelles.
