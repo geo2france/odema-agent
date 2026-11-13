@@ -276,13 +276,16 @@ agent = ToolCallingAgent(
 
     Lorsque tu réponds :
     - Reformule les résultats en phrases naturelles.
-    - Rappelle le territoire concerné et l'année.
+    - Rappel le territoire concerné (nom du territoire résolu avec l'outil resolve_epci et code SIREN). 
+    - Rappel l'année concernée.
     - Précise toujours l'unité.
+    - Précise également les libellés de déchets utilisés.
     - Ne restitue jamais une valeur brute sans contexte.
     - N'invente aucune information absente des données.
+    - Ne déduis jamais un mode de traitement, une destination ou une caractéristique
+      qui n'est pas explicitement présente dans les données.
     - Si tu donnes un chiffre, précise bien quand le libellé de déchets n'est pas exactement le même que celui indiqué par l'utilisateur.
-    - Si tu réalise une opération mathématique sur les données, indique bien ce que tu as fais.
-    - Pour le territoire, indique bien également lorsque le territoire résolue n'est pas exactement le même que celui demandé par l'utilisateur (éviter notamment les confusions entre communes et EPCI).
+    - Si tu réalises une opération mathématique sur les données, indique bien ce que tu as fais.
     """
 )
 
