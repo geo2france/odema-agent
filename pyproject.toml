@@ -1,0 +1,23 @@
+[project]
+name = "odema-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Jean-Baptiste DESBAS", email = "jean-baptiste.desbas@hautsdefrance.fr" }
+]
+requires-python = ">=3.10"
+dependencies = [
+    "litellm>=1.109.1",
+    "pandas>=2.3.3",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "smolagents[openai]>=1.26.0",
+]
+
+[project.scripts]
+odema-agent = "odema_agent:main"
+
+[build-system]
+requires = ["uv_build>=0.13.8,<0.14.0"]
+build-backend = "uv_build"
