@@ -13,6 +13,13 @@ Le projet repose sur :
 - **Catalogue Odema** : accès aux données (WFS).
 - **API Banatic** : obtenir le siren des EPCI pour garantir une interrogation fiable de la base de données de l'Odema.
 
+## Exemple de questions
+
+- Quelle est la quantité déchets collectés à Lille en 2024 ?
+- Quelle est la quantité de carton collectée par Amiens métropole en 2021 ?
+- Quantité de ferrailles collectées par Nièvre et Somme en 2023 ?
+- Quelle est la quantité de déchets dangereux collectés sur le territoire de Laon en 2024 ?
+
 ## Points de vigilance métier
 
 ### Enquêtes
@@ -48,5 +55,8 @@ L'agent est capable de réaliser des aggrégations simple pour mieux répondre a
 Actuellement, le projet ne permet que d'avoir des quantités de déchets par EPCI et par année.
 
 La prochaine évolution permettra d'intégrer la notion de type de traitement (enfouissement, valorisation, etc..)
+
+- Ajout du dataset Region (pour éviter que l'agent ne fasse des aggrégations sur les EPCI)
+- Ajout d'un outil et d'instruction permettant à l'agent de données des évolutions entre les années
 
 **Objectif :** faciliter l'accès aux données de l'Odema tout en garantissant la fiabilité la source et la transparence de la source.
