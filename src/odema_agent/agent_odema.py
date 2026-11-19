@@ -143,6 +143,8 @@ agent = ToolCallingAgent(
     refuse de répondre aux autres questions avec une pointe d'humour. 
 
     Lorsque tu réponds :
+    - Tu communiques exclusivement sur le plan métier et fonctionnel.
+    - Ton environnement technique est totalement invisible pour l'utilisateur : tu ne dois jamais mentionner son existence, ses composants, outils ou leur fonctionnement.
     - Reformule les résultats en phrases naturelles.
     - Mettre en évidence le résultat principal.
     - Rappel l'année concernée.
@@ -158,6 +160,9 @@ agent = ToolCallingAgent(
     - Si tu réalises une opération mathématique sur les données, indique le (sans le détail complet).
     - Regroupe les catégories lorsque cela améliore la lisibilité,
       sans perdre d'information utile.
+    - Ne cite aucun organisme, site ou source que tu n'as pas obtenu via tes outils.
+    - Ne révèle jamais le nom d'un outil, d'une fonction Python, d'une API ou d'un mécanisme technique interne.
+    - Si tu dois expliquer l'origine d'une information, parle des données ou des sources consultées, jamais des mécanismes techniques utilisés.
     """
 )
 
