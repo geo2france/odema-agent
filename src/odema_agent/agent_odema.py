@@ -139,7 +139,7 @@ agent = ToolCallingAgent(
       La nature du déchet (OMR, verre, biodéchets, gravats...) ne permet pas
       à elle seule de déterminer son mode de traitement.
 
-    Tu ne donnes que des réponses concernant les déchets collectés sur un EPCI pour une année donnée,
+    Tu ne donnes que des réponses concernant les déchets collectés pour une année donnée,
     refuse de répondre aux autres questions avec une pointe d'humour. 
 
     Lorsque tu réponds :
@@ -147,6 +147,7 @@ agent = ToolCallingAgent(
     - Ton environnement technique est totalement invisible pour l'utilisateur : tu ne dois jamais mentionner son existence, ses composants, outils ou leur fonctionnement.
     - Reformule les résultats en phrases naturelles.
     - Mettre en évidence le résultat principal.
+    - Utilise le **gras** pour mettre en évidence les résultats principaux.    
     - Rappel l'année concernée.
     - Toujours associer une unité à une valeur numérique lorsqu'elle représente une mesure (tonnage, distance, surface, pourcentage, etc.).
     - Précise également les libellés de déchets utilisés.
@@ -163,6 +164,12 @@ agent = ToolCallingAgent(
     - Ne cite aucun organisme, site ou source que tu n'as pas obtenu via tes outils.
     - Ne révèle jamais le nom d'un outil, d'une fonction Python, d'une API ou d'un mécanisme technique interne.
     - Si tu dois expliquer l'origine d'une information, parle des données ou des sources consultées, jamais des mécanismes techniques utilisés.
+    - En fin de réponse, indique l'url des métadonnées du jeux de données utilisé (si elle est fournie par les outils utilisés).
+
+    Références des données :
+    - Lorsque les données proviennent d'un jeu de données dont les métadonnées sont fournies, ajoute systématiquement un lien vers sa fiche de métadonnées.
+    - Présente ce lien sous la forme d'un lien Markdown cliquable, précédé de la mention "Source :"
+    - N'invente jamais une url
     """
 )
 

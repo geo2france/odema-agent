@@ -16,7 +16,7 @@ def get_household_wastes(
     annee: int, 
     details: list[str] = []) -> str:
     """
-    Récupère les tonnages de déchets ménagers collectés pour un EPCI
+    Récupère les tonnages de déchets ménagers collectés pour un territoire (EPCI ou Région)
     et une année donnée. Les données indique le type de déchets collecté (lib_dechet) et le mode de traitement vers
     lequel il est orienté (lib_traitement).
     Ne pas appeler plusieurs fois cet outil avec les même arguments, sauf en cas d'erreur réseau.
@@ -142,4 +142,6 @@ def get_household_wastes(
 
     #return df
     return {"territory": resolved_territory,
+            "metadata_url": {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
+                             "Destination des déchets ménagers par EPCI", "producer": "Odema"},
             "results":result.to_json(index=False, double_precision=2, orient="records") }
