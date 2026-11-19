@@ -2,7 +2,7 @@ import re
 import pandas as pd
 from smolagents.tools import tool
 import requests
-from .banatic import get_epci, search_epci
+from odema_agent.banatic import get_epci, search_epci
 
 # --------------------------------------------------
 # Outil Odema
@@ -36,7 +36,7 @@ def get_household_wastes(
       pour obtenir le tonnage global.
 
     Args:
-        territory: Nom ou code SIREN de l'EPCI (9 chiffres).
+        territory: Nom du territoire ou code SIREN de l'EPCI (9 chiffres).
         annee: Année de collecte des déchets.
         details: Liste des dimensions à détailler dans les résultats.
             Valeurs possibles :
@@ -51,7 +51,9 @@ def get_household_wastes(
     # TODO : gérer le cas où la réponse porte sur la Région (territory = None | 'Hauts-de-France') : utiliser l'autre dataset et modifier les filtres OGC
     # TODO : expliquer l'erreur en cas de territoire non trouvé
     
-    if re.fullmatch(r"\d{9}", territory.strip()):
+    if territory.lower().strip() == 'hauts-de-france' or territory is None :
+        resolved_territory = {"name" : "Hauts-de-France", "nature_juridique": 'Région'}
+    elif re.fullmatch(r"\d{9}", territory.strip()):
         siren = territory.strip() # Vérifier d'abbord que le SIREN est bon !
         resolved_territory = get_epci(siren)
         # Recherche directe par SIREN
@@ -71,13 +73,17 @@ def get_household_wastes(
 
     url = "https://www.geo2france.fr/geoserver/odema/ows"
 
-    params = {
-        "service": "WFS",
-        "version": "1.1.0",
-        "request": "GetFeature",
-        "typename": "odema:destination_dma_epci_harmonise",
-        "outputformat": "application/json",
-        "filter": f"""
+    if resolved_territory.get('nature_juridique') == "Région" :
+        ogc_filter = f"""
+            <Filter>
+                    <PropertyIsEqualTo>
+                        <PropertyName>annee</PropertyName>
+                        <Literal>{annee}</Literal>
+                    </PropertyIsEqualTo>
+            </Filter>
+        """
+    else :
+        ogc_filter = f"""
             <Filter>
                 <And>
                     <PropertyIsEqualTo>
@@ -89,8 +95,15 @@ def get_household_wastes(
                         <Literal>{annee}</Literal>
                     </PropertyIsEqualTo>
                 </And>
-            </Filter>
-        """
+            </Filter>"""
+
+    params = {
+        "service": "WFS",
+        "version": "1.1.0",
+        "request": "GetFeature",
+        "typename": "odema:destination_dma_region_v2" if resolved_territory.get('nature_juridique') == "Région" else "odema:destination_dma_epci_harmonise",
+        "outputformat": "application/json",
+        "filter": ogc_filter
     }
 
     response = requests.get(
