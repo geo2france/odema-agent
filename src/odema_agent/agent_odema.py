@@ -94,6 +94,8 @@ def sum_values(values: list[float]) -> float:
 # Création de l'agent
 # --------------------------------------------------
 
+# TODO : prompt : nuancer les chiffres quand une partie significative des tonnages est indéterminé (traitement ind. ou déchet ind.)
+# TODO : prompt : arrondir intelligement les grands chiffres (éviter 130 452,83 t)
 agent = ToolCallingAgent(
     tools=[get_household_wastes],
     model=model,

@@ -48,6 +48,9 @@ def get_household_wastes(
         return {"status":"no_data", 
                 "message":f"Aucune enquête n'a été menée en {annee}. Il faut l'indiquer à l'utilisateur sans pousser plus loin la réflexion."}
 
+    # TODO : gérer le cas où la réponse porte sur la Région (territory = None | 'Hauts-de-France') : utiliser l'autre dataset et modifier les filtres OGC
+    # TODO : expliquer l'erreur en cas de territoire non trouvé
+    
     if re.fullmatch(r"\d{9}", territory.strip()):
         siren = territory.strip() # Vérifier d'abbord que le SIREN est bon !
         resolved_territory = get_epci(siren)
