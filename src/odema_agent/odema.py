@@ -82,6 +82,8 @@ def get_household_wastes(
                     </PropertyIsEqualTo>
             </Filter>
         """
+        metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/", "name":
+                      "Destination des déchets ménagers dans les Hauts-de-France", "producer": "Odema"}
     else :
         ogc_filter = f"""
             <Filter>
@@ -96,6 +98,8 @@ def get_household_wastes(
                     </PropertyIsEqualTo>
                 </And>
             </Filter>"""
+        metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
+                             "Destination des déchets ménagers par EPCI", "producer": "Odema"}
 
     params = {
         "service": "WFS",
@@ -142,6 +146,6 @@ def get_household_wastes(
 
     #return df
     return {"territory": resolved_territory,
-            "metadata_url": {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
+            "metadata": {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
                              "Destination des déchets ménagers par EPCI", "producer": "Odema"},
             "results":result.to_json(index=False, double_precision=2, orient="records") }
