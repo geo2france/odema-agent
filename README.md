@@ -13,12 +13,23 @@ Le projet repose sur :
 - **Catalogue Odema** : accès aux données (WFS).
 - **API Banatic** : obtenir le siren des EPCI pour garantir une interrogation fiable de la base de données de l'Odema.
 
+
+L'agent fournis par défaut une réponse qui met en avant le résultat principal, mais peut aussi fournir une structure 
+différente selon les demandes utilisateurs (CSV, liste à puce, etc..).
+Le modèle peut aussi apporter un premier niveau d'analyse à partir des données disponibles.
+
+## Lancement
+
+Pour utiliser l'interface de démonstration : ```uv run src/odema_agent/ui.py```
+
 ## Exemple de questions
 
 - Quelle est la quantité déchets collectés à Lille en 2024 ?
 - Quelle est la quantité de carton collectée par Amiens métropole en 2021 ?
-- Quantité de ferrailles collectées par Nièvre et Somme en 2023 ?
-- Quelle est la quantité de déchets dangereux collectés sur le territoire de Laon en 2024 ?
+- Donne moi un CSV qui montre les déchets collecté la CC de la Baie de Somme en 2024 ?
+- Rédige un petit paragraphe qui présente les déchets collectés à Amiens métropole, notamment au regarde de ce qui se fait en région.
+Tu comparera les proportions relatives des différents type de déchets et les modes de traitement utilisés.
+
 
 ## Points de vigilance métier
 
