@@ -66,7 +66,7 @@ def get_household_wastes(
                     "candidates": candidates}
         elif search_result.get('status') == "resolved":
             resolved_territory = search_result["results"][0]
-        elif search_result.get('status') == "nof_found":
+        elif search_result.get('status') == "not_found":
             return {"status":"not_found", "message":f"Impossible de trouver l'EPCI {territory}"}
         else :
             return {"status":"error", "message":"Erreur lors de la résolution de l'EPCI."}

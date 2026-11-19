@@ -60,10 +60,10 @@ def search_epci(nom: str) -> object:
     records = find_records(data)
 
     if not records:
-        return json.dumps({
+        return {
             "status": "not_found",
             "message": "Aucun EPCI trouvé."
-        }, ensure_ascii=False)
+        }
 
     results = []
 
