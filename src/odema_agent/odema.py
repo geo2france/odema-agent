@@ -3,6 +3,7 @@ import pandas as pd
 from smolagents.tools import tool
 import requests
 from odema_agent.banatic import get_epci, search_epci
+from odema_agent.tools import Ambiguous, Error, NoData, NotFound, Success
 
 # --------------------------------------------------
 # Outil Odema
@@ -45,8 +46,7 @@ def get_household_wastes(
     """
 
     if annee < 2017 or (annee <= 2023 and annee % 2 == 0): # année SANS enquête : avant 2017, paire entre 2017 et 2023
-        return {"status":"no_data", 
-                "message":f"Aucune enquête n'a été menée en {annee}. Il faut l'indiquer à l'utilisateur sans pousser plus loin la réflexion."}
+        return NoData(message=f"Aucune enquête n'a été menée en {annee}. Il faut l'indiquer à l'utilisateur sans pousser plus loin la réflexion.")
 
     # TODO : gérer le cas où la réponse porte sur la Région (territory = None | 'Hauts-de-France') : utiliser l'autre dataset et modifier les filtres OGC
     # TODO : expliquer l'erreur en cas de territoire non trouvé
@@ -60,16 +60,15 @@ def get_household_wastes(
     else:
         search_result = search_epci(nom=territory)
         if search_result.get('status') == "ambiguous" :
-            candidates = [   { "name": e["nom"], "siren": e["siren"] } for e in search_result.results ]
-            return {"status": "ambiguous", 
-                    "message": "Merci de préciser de quel territoire il s'agit.",
-                    "candidates": candidates}
+            candidates = [   { "name": e["nom"], "siren": e["siren"] } for e in search_result['results'] ]
+            return Ambiguous(message= "Merci de préciser de quel territoire il s'agit.",
+                    results=candidates)
         elif search_result.get('status') == "resolved":
             resolved_territory = search_result["results"][0]
         elif search_result.get('status') == "not_found":
-            return {"status":"not_found", "message":f"Impossible de trouver l'EPCI {territory}"}
+            return NotFound(message=f"Impossible de trouver l'EPCI {territory}" )
         else :
-            return {"status":"error", "message":"Erreur lors de la résolution de l'EPCI."}
+            return Error(message="Erreur lors de la résolution de l'EPCI.")
 
     url = "https://www.geo2france.fr/geoserver/odema/ows"
 
@@ -126,10 +125,8 @@ def get_household_wastes(
     ]
     
     if len(records) < 1 :
-      return (
-        f"Aucune donnée disponible pour l'EPCI {siren} "
-        f"en {annee}. Aucune enquête n'a peut-être été réalisée."
-    )
+      return NoData(message= f"Aucune donnée disponible pour l'EPCI {siren} "
+        f"en {annee}. Aucune enquête n'a peut-être été réalisée ou l'EPCI n'a pas répondu.")
 
     df = pd.DataFrame(records)
     
@@ -144,8 +141,7 @@ def get_household_wastes(
             "tonnage": [df["tonnage"].sum()]
         })
 
-    #return df
-    return {"territory": resolved_territory,
-            "metadata": {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
-                             "Destination des déchets ménagers par EPCI", "producer": "Odema"},
-            "results":result.to_json(index=False, double_precision=2, orient="records") }
+    return Success(result= {"territory": resolved_territory,
+                            "metadata": metadata,
+                            "data":result.to_json(index=False, double_precision=2, orient="records")} )
+

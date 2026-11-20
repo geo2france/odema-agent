@@ -17,6 +17,7 @@ api_url = (
 
 
 # TODO : créer une classe Banatic pour interroger l'API. Si besoin, utiliser pydantic
+# Remplacer par https://api.collectivites.beta.gouv.fr/referentiel ?
 
 def search_epci(nom: str) -> object:
 
@@ -122,7 +123,7 @@ def get_epci(siren: str) -> dict:
     )
     response.raise_for_status()
 
-    groupements = response.json()["data"]["groupement"]
+    groupements = response.json()["data"]["groupements"]
 
     if len(groupements) < 1 :
         return {

@@ -1,7 +1,7 @@
 import requests
 from smolagents.tools import tool
 
-
+# Unused
 @tool
 def search_catalog(query_string: str) -> object:
     """
