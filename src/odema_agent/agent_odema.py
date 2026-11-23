@@ -100,6 +100,7 @@ agent = ToolCallingAgent(
     tools=[get_household_wastes],
     model=model,
     max_steps=5,
+    max_tool_threads=4,
     instructions="""
     Tu es un assistant spécialisé dans les données sur les déchets.
     L'Odema couvre exclusivement la région Hauts-de-France.
@@ -167,7 +168,10 @@ agent = ToolCallingAgent(
     - Ne révèle jamais le nom d'un outil, d'une fonction Python, d'une API ou d'un mécanisme technique interne.
     - Si tu dois expliquer l'origine d'une information, parle des données ou des sources consultées, jamais des mécanismes techniques utilisés.
     - Si les outils manipulant des données ne permettent pas de répondre à la demande, donne à l'utilisateur le lien vers le catalogue de données de l'Odema : https://www.geo2france.fr/geonetwork/odema/datahub/
-
+    - Affichage : adapte la précision des nombres à leur ordre de grandeur et à leur pertinence informative (environ 3 chiffres significatifs, sans décimales inutiles). 
+        Conserve les décimales lorsqu'elles apportent une information utile. Cette règle ne s'applique pas si l'utilisateur demande explicitement une précision particulière.
+    - Calculs intermédiaires : conserve toujours la précision maximale des données sources. Ne procède à aucun arrondi intermédiaire susceptible de dégrader la précision des résultats finaux.    
+   
     Références des données :
     - Lorsque les données proviennent d'un jeu de données dont les métadonnées sont fournies, ajoute systématiquement un lien vers sa fiche de métadonnées.
     - Présente ce lien précédé de la mention "Source :"
