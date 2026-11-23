@@ -9,7 +9,9 @@ authors = [
 requires-python = ">=3.10"
 dependencies = [
     "litellm>=1.109.1",
+    "owslib>=0.35.0",
     "pandas>=2.3.3",
+    "pyproj>=3.7.1",
     "python-dotenv>=1.2.4",
     "requests>=2.34.2",
     "smolagents[gradio,openai]>=1.26.0",

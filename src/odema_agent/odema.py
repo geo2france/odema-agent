@@ -3,7 +3,7 @@ import pandas as pd
 from smolagents.tools import tool
 import requests
 from odema_agent.banatic import get_epci, search_epci
-from odema_agent.tools import Ambiguous, Error, NoData, NotFound, Success
+from odema_agent.tools import Ambiguous, Error, NoData, NotFound, Success, WfsDataTool
 
 # --------------------------------------------------
 # Outil Odema
@@ -14,7 +14,7 @@ from odema_agent.tools import Ambiguous, Error, NoData, NotFound, Success
 @tool
 def get_household_wastes(
     territory: str, 
-    annee: int, 
+    annee: int,  # TODO : supporter plusieurs années (opérateur in)
     details: list[str] = []) -> str:
     """
     Récupère les tonnages de déchets ménagers collectés pour un territoire (EPCI ou Région)
@@ -47,9 +47,6 @@ def get_household_wastes(
 
     if annee < 2017 or (annee <= 2023 and annee % 2 == 0): # année SANS enquête : avant 2017, paire entre 2017 et 2023
         return NoData(message=f"Aucune enquête n'a été menée en {annee}. Il faut l'indiquer à l'utilisateur sans pousser plus loin la réflexion.")
-
-    # TODO : gérer le cas où la réponse porte sur la Région (territory = None | 'Hauts-de-France') : utiliser l'autre dataset et modifier les filtres OGC
-    # TODO : expliquer l'erreur en cas de territoire non trouvé
     
     if territory.lower().strip() == 'hauts-de-france' or territory is None :
         resolved_territory = {"name" : "Hauts-de-France", "nature_juridique": 'Région'}
@@ -73,59 +70,25 @@ def get_household_wastes(
     url = "https://www.geo2france.fr/geoserver/odema/ows"
 
     if resolved_territory.get('nature_juridique') == "Région" :
-        ogc_filter = f"""
-            <Filter>
-                    <PropertyIsEqualTo>
-                        <PropertyName>annee</PropertyName>
-                        <Literal>{annee}</Literal>
-                    </PropertyIsEqualTo>
-            </Filter>
-        """
+        conditions = [{ "field": "annee", "op":"=", "value": annee}]
         metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/", "name":
                       "Destination des déchets ménagers dans les Hauts-de-France", "producer": "Odema"}
     else :
-        ogc_filter = f"""
-            <Filter>
-                <And>
-                    <PropertyIsEqualTo>
-                        <PropertyName>epci_siren</PropertyName>
-                        <Literal>{resolved_territory["siren"]}</Literal>
-                    </PropertyIsEqualTo>
-                    <PropertyIsEqualTo>
-                        <PropertyName>annee</PropertyName>
-                        <Literal>{annee}</Literal>
-                    </PropertyIsEqualTo>
-                </And>
-            </Filter>"""
+        conditions = [{ "field": "annee", "op":"=", "value": annee}, { "field": "epci_siren", "op":"=", "value": resolved_territory["siren"] }]
         metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
                              "Destination des déchets ménagers par EPCI", "producer": "Odema"}
 
-    params = {
-        "service": "WFS",
-        "version": "1.1.0",
-        "request": "GetFeature",
-        "typename": "odema:destination_dma_region_v2" if resolved_territory.get('nature_juridique') == "Région" else "odema:destination_dma_epci_harmonise",
-        "outputformat": "application/json",
-        "filter": ogc_filter
-    }
+    layer = WfsDataTool(url=url, layer="odema:destination_dma_region_v2" if resolved_territory.get('nature_juridique') == "Région" else "odema:destination_dma_epci_harmonise")
 
-    response = requests.get(
-        url,
-        params=params,
-        timeout=30
-    )
-
-    response.raise_for_status()
+    features = layer.get_data(conditions=conditions).get('features')
     
-    features = response.json().get("features", [])
-
-    records = [
+    records = [ #geosjon2json
         feature.get("properties", {})
         for feature in features
     ]
     
     if len(records) < 1 :
-      return NoData(message= f"Aucune donnée disponible pour l'EPCI {siren} "
+      return NoData(message= f"Aucune donnée disponible pour l'EPCI {siren} " # Attention, ValueError sur siren.
         f"en {annee}. Aucune enquête n'a peut-être été réalisée ou l'EPCI n'a pas répondu.")
 
     df = pd.DataFrame(records)

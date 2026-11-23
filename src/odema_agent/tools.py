@@ -71,3 +71,83 @@ def Error(
     retryable: bool = False,
 ) -> dict:
     return ToolResult("error", message, retryable)
+
+
+
+import json
+from owslib.wfs import WebFeatureService
+from owslib import fes
+from owslib.etree import etree
+
+
+class WfsDataTool:
+    _BINARY_OPS = {
+        "=": fes.PropertyIsEqualTo,
+        "!=": fes.PropertyIsNotEqualTo,
+        ">": fes.PropertyIsGreaterThan,
+        ">=": fes.PropertyIsGreaterThanOrEqualTo,
+        "<": fes.PropertyIsLessThan,
+        "<=": fes.PropertyIsLessThanOrEqualTo,
+    }
+
+    def __init__(self, url, layer, version="1.1.0", timeout=30):
+        self.url = url
+        self.layer = layer
+        self.version = version
+        self.wfs = WebFeatureService(url=url, version=version, timeout=timeout)
+
+    def _build_condition(self, cond):
+        field, op, value = cond["field"], cond["op"].lower(), cond.get("value")
+        if op in self._BINARY_OPS:
+            return self._BINARY_OPS[op](propertyname=field, literal=str(value))
+        if op == "like":
+            return fes.PropertyIsLike(propertyname=field, literal=str(value),
+                                      wildCard="%", singleChar="_",
+                                      escapeChar="\\", matchCase=False)
+        if op == "between":
+            return fes.PropertyIsBetween(propertyname=field,
+                                         lower=str(value[0]), upper=str(value[1]))
+        if op == "in":
+            eqs = [fes.PropertyIsEqualTo(propertyname=field, literal=str(v))
+                   for v in value]
+            return fes.Or(eqs) if len(eqs) > 1 else eqs[0]
+        if op == "isnull":
+            return fes.PropertyIsNull(propertyname=field)
+        raise ValueError(f"Opérateur non supporté : {op}")
+
+    def _build_filter(self, conditions=None, combine="and", bbox=None, bbox_crs=None):
+        parts = [self._build_condition(c) for c in (conditions or [])]
+        if bbox:
+            parts.append(fes.BBox(bbox, crs=bbox_crs))
+        if not parts:
+            return None
+        combined = parts[0] if len(parts) == 1 else (
+            fes.And(parts) if combine == "and" else fes.Or(parts))
+
+        root = fes.FilterRequest().setConstraint(combined)   # sans tostring : un élément XML
+        xml = etree.tostring(root, encoding="unicode")        # str garantie
+        return xml
+
+    # ---------- Requête ----------
+    def get_data(self, conditions=None, combine="and", bbox=None, bbox_crs=None,
+                 properties=None, max_features=100, sort_by=None,
+                 srs=None, output_format="application/json"):
+        """
+        conditions : liste de {"field", "op", "value"}
+        bbox       : (minx, miny, maxx, maxy), dans bbox_crs (ex. "urn:ogc:def:crs:EPSG::2154")
+        properties : liste de champs à retourner (réduit le volume)
+        """
+        kwargs = dict(typename=self.layer, outputFormat=output_format,
+                      maxfeatures=max_features)
+        flt = self._build_filter(conditions, combine, bbox, bbox_crs)
+        if flt:
+            kwargs["filter"] = flt
+        if properties:
+            kwargs["propertyname"] = properties
+        if sort_by:
+            kwargs["sortby"] = sort_by
+        if srs:
+            kwargs["srsname"] = srs
+
+        resp = self.wfs.getfeature(**kwargs)
+        return json.loads(resp.read())   # GeoJSON (dict)
