@@ -1,6 +1,7 @@
 
 import os
 
+from odema_agent.charts import make_chart
 from odema_agent.odema import get_household_wastes
 from odema_agent.banatic import search_epci
 
@@ -97,7 +98,7 @@ def sum_values(values: list[float]) -> float:
 # TODO : prompt : nuancer les chiffres quand une partie significative des tonnages est indéterminé (traitement ind. ou déchet ind.)
 # TODO : prompt : arrondir intelligement les grands chiffres (éviter 130 452,83 t)
 agent = ToolCallingAgent(
-    tools=[get_household_wastes],
+    tools=[get_household_wastes,make_chart],
     model=model,
     max_steps=5,
     max_tool_threads=4,
@@ -171,7 +172,7 @@ agent = ToolCallingAgent(
     - Affichage : adapte la précision des nombres à leur ordre de grandeur et à leur pertinence informative (environ 3 chiffres significatifs, sans décimales inutiles). 
         Conserve les décimales lorsqu'elles apportent une information utile. Cette règle ne s'applique pas si l'utilisateur demande explicitement une précision particulière.
     - Calculs intermédiaires : conserve toujours la précision maximale des données sources. Ne procède à aucun arrondi intermédiaire susceptible de dégrader la précision des résultats finaux.    
-   
+
     Références des données :
     - Lorsque les données proviennent d'un jeu de données dont les métadonnées sont fournies, ajoute systématiquement un lien vers sa fiche de métadonnées.
     - Présente ce lien précédé de la mention "Source :"

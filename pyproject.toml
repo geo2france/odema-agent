@@ -9,6 +9,7 @@ authors = [
 requires-python = ">=3.10"
 dependencies = [
     "litellm>=1.109.1",
+    "matplotlib>=3.10.9",
     "owslib>=0.35.0",
     "pandas>=2.3.3",
     "pyproj>=3.7.1",
