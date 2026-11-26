@@ -14,7 +14,7 @@ from odema_agent.tools import Ambiguous, Error, NoData, NotFound, Success, WfsDa
 @tool
 def get_household_wastes(
     territory: str, 
-    annee: int,  # TODO : supporter plusieurs années (opérateur in)
+    annee: int | list[int], 
     details: list[str] = []) -> str:
     """
     Récupère les tonnages de déchets ménagers collectés pour un territoire (EPCI ou Région)
@@ -38,15 +38,17 @@ def get_household_wastes(
 
     Args:
         territory: Nom du territoire ou code SIREN de l'EPCI (9 chiffres).
-        annee: Année de collecte des déchets.
+        annee: Liste des années de collecte des déchets.
         details: Liste des dimensions à détailler dans les résultats.
             Valeurs possibles :
             - "lib_dechet" : détail par type de déchet.
             - "lib_traitement" : détail par type de traitement.
     """
 
-    if annee < 2017 or (annee <= 2023 and annee % 2 == 0): # année SANS enquête : avant 2017, paire entre 2017 et 2023
-        return NoData(message=f"Aucune enquête n'a été menée en {annee}. Il faut l'indiquer à l'utilisateur sans pousser plus loin la réflexion.")
+    annee = annee if isinstance(annee, list) else [annee]
+
+    if all(a < 2017 or (a <= 2023 and a % 2 == 0) for a in annee):
+        return NoData(message=f"Aucune enquête n'a été menée pour les années {annee}.")
     
     if territory.lower().strip() == 'hauts-de-france' or territory is None :
         resolved_territory = {"name" : "Hauts-de-France", "nature_juridique": 'Région'}
@@ -70,11 +72,11 @@ def get_household_wastes(
     url = "https://www.geo2france.fr/geoserver/odema/ows"
 
     if resolved_territory.get('nature_juridique') == "Région" :
-        conditions = [{ "field": "annee", "op":"=", "value": annee}]
+        conditions = [{ "field": "annee", "op":"in", "value": annee}]
         metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/", "name":
                       "Destination des déchets ménagers dans les Hauts-de-France", "producer": "Odema"}
     else :
-        conditions = [{ "field": "annee", "op":"=", "value": annee}, { "field": "epci_siren", "op":"=", "value": resolved_territory["siren"] }]
+        conditions = [{ "field": "annee", "op":"in", "value": annee}, { "field": "epci_siren", "op":"=", "value": resolved_territory["siren"] }]
         metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
                              "Destination des déchets ménagers par EPCI", "producer": "Odema"}
 
@@ -95,14 +97,16 @@ def get_household_wastes(
     
     if details:
         result = (
-            df.groupby(details, dropna=False)
+            df.groupby(["annee"]+details, dropna=False)
             .agg(tonnage=("tonnage", "sum"))
             .reset_index()
         )
     else:
-        result = pd.DataFrame({
-            "tonnage": [df["tonnage"].sum()]
-        })
+        result = (
+            df.groupby("annee", dropna=False)
+            .agg(tonnage=("tonnage", "sum"))
+            .reset_index()
+        )
 
     return Success(result= {"territory": resolved_territory,
                             "metadata": metadata,
