@@ -80,7 +80,7 @@ from owslib import fes
 from owslib.etree import etree
 
 
-class WfsDataTool:
+class WfsDataTool: # Attention à la limite du nombre de résultat (pagination maxfeatures)
     _BINARY_OPS = {
         "=": fes.PropertyIsEqualTo,
         "!=": fes.PropertyIsNotEqualTo,
@@ -130,7 +130,7 @@ class WfsDataTool:
 
     # ---------- Requête ----------
     def get_data(self, conditions=None, combine="and", bbox=None, bbox_crs=None,
-                 properties=None, max_features=100, sort_by=None,
+                 properties=None, max_features=100000, sort_by=None,
                  srs=None, output_format="application/json"):
         """
         conditions : liste de {"field", "op", "value"}
