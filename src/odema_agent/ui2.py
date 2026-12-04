@@ -111,7 +111,7 @@ def reinitialiser():
 
 
 with gr.Blocks(title="Agent Odema", theme=theme) as demo:
-    gr.Markdown("## Agent Odema\nQuestions sur les DMA collectés.")
+    gr.Markdown(f"## Agent Odema\nQuestions sur les DMA collectés. ( Model: _{agent.model.model_id}_ )")
     bot = gr.Chatbot(height=550)
     box = gr.Textbox(placeholder="Pose ta question…", show_label=False)
     with gr.Row():
