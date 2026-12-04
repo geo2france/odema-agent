@@ -18,8 +18,7 @@ API_KEY = os.environ["OVH_API_KEY"]
 # --------------------------------------------------
 
 model = OpenAIModel(
-    #model_id="gpt-oss-20b",
-    model_id="Qwen3.5-9B",
+    model_id="DeepSeek-V4.1-Flash-1017",
     api_base="https://oai.endpoints.kepler.ai.cloud.ovh.net/v1",
     api_key=API_KEY,
 
