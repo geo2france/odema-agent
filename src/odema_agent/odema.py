@@ -54,7 +54,7 @@ def get_household_wastes(
         resolved_territory = {"name" : "Hauts-de-France", "nature_juridique": 'Région'}
     elif re.fullmatch(r"\d{9}", territory.strip()):
         siren = territory.strip() # Vérifier d'abbord que le SIREN est bon !
-        resolved_territory = get_epci(siren)
+        resolved_territory = get_epci(siren)["results"][0]
         # Recherche directe par SIREN
     else:
         search_result = search_epci(nom=territory)
