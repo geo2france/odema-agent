@@ -124,7 +124,31 @@ def get_household_wastes(
     else :
         df["territory"] = df["epci_nom"] + " (" + df["epci_siren"].astype(str) + ")"
 
-    print(df)
+    populations = (
+        df.groupby(["annee", "epci_siren"], dropna=False)
+        ["population"]
+        .max()
+        .reset_index()
+    )
+
+    #print(df)
+    #print(populations)
+
+
+# Enrichissement de resolved_territory (ajout des populations)
+    for territory in resolved_territory:
+        siren = territory.get("siren")
+
+        if siren:
+            territory["populations"] = (
+                populations.loc[
+                    populations["epci_siren"].astype(str) == str(siren),
+                    ["annee", "population"]
+                ]
+                .set_index("annee")["population"]
+                .to_dict()
+            )
+
     if details:
         result = (
             df.groupby(["annee"]+details, dropna=False)

@@ -153,6 +153,7 @@ agent = ToolCallingAgent(
     - Si l'utilisateur ne mentionne pas d'année, utilise 2024
     - Rappel l'année concernée.
     - Toujours associer une unité à une valeur numérique lorsqu'elle représente une mesure (tonnage, distance, surface, pourcentage, etc.).
+    - Quand l'information concerne une quantité de déchets ménager sur un territoire données, indique également ce que cela représente en kilogramme par habitant (kg/hab)
     - Précise également les libellés de déchets utilisés.
     - Ne restitue jamais une valeur brute sans contexte.
     - Rappel le territoire concerné (nom du territoire et siren tel que retourné par les outils). 
