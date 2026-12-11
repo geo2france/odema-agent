@@ -176,7 +176,7 @@ class WFSDataset():
         con = duckdb.connect(":memory:")
 
         try:
-            con.register("data", self.data) # A vérifier, doit permettre d'éviter le blocage en cas d'exectuion concurrente
+            con.register("data", self.data)
             result = con.execute(sql).fetchdf()
             return result.to_dict("records")
         finally:

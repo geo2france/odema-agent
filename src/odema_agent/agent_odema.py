@@ -2,7 +2,7 @@
 import os
 
 from odema_agent.charts import make_chart
-from odema_agent.odema import get_household_wastes
+from odema_agent.odema import get_household_wastes, get_recycling_center
 from odema_agent.banatic import search_epci
 
 from dotenv import load_dotenv
@@ -97,7 +97,7 @@ def sum_values(values: list[float]) -> float:
 # TODO : prompt : nuancer les chiffres quand une partie significative des tonnages est indéterminé (traitement ind. ou déchet ind.)
 # TODO : prompt : arrondir intelligement les grands chiffres (éviter 130 452,83 t)
 agent = ToolCallingAgent(
-    tools=[get_household_wastes,make_chart],
+    tools=[get_household_wastes,make_chart, get_recycling_center],
     model=model,
     max_steps=5,
     max_tool_threads=4,

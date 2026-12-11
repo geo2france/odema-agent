@@ -83,3 +83,47 @@ def get_household_wastes( sql: str,
     # Tester ici la validité du jeux de données ?
     
     return Success(result={"data":data, "metadata":metadata})
+
+
+
+@tool
+def get_recycling_center( sql: str,
+                         ) -> list[dict]:
+    """
+    Interroge le jeu de données des déchetteries publiques des Hauts-de-France.
+
+    Les données décrivent les installations, leur localisation, leurs dates
+    d'ouverture et de fermeture, ainsi que les conditions d'accès des
+    professionnels.
+
+    Champs disponibles dans la table `data` :
+        - id_installation (int) : Identifiant unique de l'installation.
+        - nom (str) : Nom de la déchetterie.
+        - c_service_sinoe (int) : Identifiant du service dans SINOE.
+        - commune_nom (str) : Nom de la commune.
+        - commune_code (str) : Code INSEE de la commune.
+        - departement_code (str) : Code du département.
+        - ouverture (date) : Date d'ouverture de l'installation.
+        - fermeture (date | null) : Date de fermeture, nulle si aucune
+          date de fermeture n'est renseignée.
+        - acces_pro (str) : Conditions d'accès pour les professionnels
+          (ex. : "payant").
+
+    Args:
+        sql : Requête SQL SELECT exécutée sur la table `data`.
+
+    Returns:
+        Success contenant les résultats de la requête et les métadonnées
+        du jeu de données.
+
+    Précautions :
+        - Le périmètre géographique est limité aux Hauts-de-France.
+        - Utiliser fermeture IS NULL pour rechercher les installations
+          sans date de fermeture renseignée (toujours ouvertes).
+    """
+
+    data = WFSDataset(url=G2F_OWS_URL, layername="odema:dechetterie ").query(sql)
+    metadata =  {"url":"https://www.geo2france.fr/datahub/dataset/8546447f-6c47-470f-833f-384f2a51c122", "name":
+                             " Déchetteries publiques des Hauts-de-France", "producer": "Odema"}
+    
+    return Success(result={"data":data, "metadata":metadata})
