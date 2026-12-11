@@ -173,5 +173,11 @@ class WFSDataset():
         return pd.DataFrame(records)
 
     def query(self, sql):
-        data = self.data
-        return duckdb.sql(sql).fetchdf().to_dict("records")
+        con = duckdb.connect(":memory:")
+
+        try:
+            con.register("data", self.data) # A vérifier, doit permettre d'éviter le blocage en cas d'exectuion concurrente
+            result = con.execute(sql).fetchdf()
+            return result.to_dict("records")
+        finally:
+            con.close()
