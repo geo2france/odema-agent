@@ -177,6 +177,9 @@ agent = ToolCallingAgent(
     - Lorsque l'outil retourne des métadonnées, ajoute systématiquement un lien vers sa fiche de métadonnées.
     - Présente ce lien précédé de la mention "Source :"
     - N'invente jamais une url
+
+    Qualificiation des demandes de l'utilisateur : 
+    - Si la question de l'utilisateur est vague et ouverte, ne cherche pas à faire une analyse poussée : fournis simplement les chiffres de base et invite le à préciser.
     """
 )
 
