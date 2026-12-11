@@ -46,12 +46,12 @@ def _messages_graphiques(deja_affiches: int):
     ]
     return msgs, len(pngs)
 
-def repondre(message, history):
+def repondre(message, history, show_steps):
     CHARTS.clear()
 
     history = history + [
         gr.ChatMessage(role="user", content=message,
-                       metadata={"status": "done"})
+                       metadata={"status": "done"}),
     ]
     yield history, ""
 
@@ -64,23 +64,14 @@ def repondre(message, history):
             task=message,
             reset_agent_memory=False
         ):
+
             if isinstance(msg, gr.ChatMessage):
-                history.append(msg)
+                # Filtrer ici si c'est final answere
+                if show_steps or msg.content.startswith("**Final answer:**") :
+                    history.append(msg)
+                else :
+                    continue
 
-            elif isinstance(msg, str):
-                msg = msg.replace("<", r"\<").replace(">", r"\>")
-                derniere = history[-1]
-
-                if (derniere.metadata or {}).get("status") == "pending":
-                    derniere.content = msg
-                else:
-                    history.append(
-                        gr.ChatMessage(
-                            role="assistant",
-                            content=msg,
-                            metadata={"status": "pending"},
-                        )
-                    )
 
             # On récupère les graphiques, mais on ne les affiche pas encore
             nouveaux, affiches = _messages_graphiques(affiches)
@@ -91,8 +82,7 @@ def repondre(message, history):
         # Fin du traitement : rattachement des graphiques à la réponse finale
         if graphiques_en_attente:
             history.extend(graphiques_en_attente)
-
-        yield history, ""
+            yield history, ""
 
     except Exception as e:
         history.append(
@@ -117,9 +107,14 @@ with gr.Blocks(title="Agent Odema", theme=theme) as demo:
     with gr.Row():
         envoyer = gr.Button("Envoyer", variant="primary")
         effacer = gr.Button("Nouvelle conversation")
+    afficher_etapes = gr.Checkbox(
+        label="Afficher les étapes intermédiaires",
+        value=True,
+        interactive=False
+    )
 
-    box.submit(repondre, [box, bot], [bot, box])
-    envoyer.click(repondre, [box, bot], [bot, box])
+    box.submit(repondre, [box, bot, afficher_etapes], [bot, box])
+    envoyer.click(repondre, [box, bot, afficher_etapes], [bot, box])
     effacer.click(reinitialiser, None, [bot, box])
 
 # Une seule requête à la fois : CHARTS est global et l'agent a un état (mémoire)
