@@ -1,6 +1,7 @@
 
 from typing import Any
-
+import duckdb
+import pandas as pd
 """ A utiliser pour standardiser le retour des outils.
 exemple : 
 
@@ -151,3 +152,26 @@ class WfsDataTool: # Attention à la limite du nombre de résultat (pagination m
 
         resp = self.wfs.getfeature(**kwargs)
         return json.loads(resp.read())   # GeoJSON (dict)
+
+
+
+class WFSDataset():
+
+    def __init__(self, layername, url="https://www.geo2france.fr/geoserver/odema/ows"):
+        self.url = url
+        self.layername = layername
+
+        self.data = self._fetch()
+
+    def _fetch(self):
+        r = WfsDataTool(url=self.url, layer=self.layername).get_data()
+        features = r.get('features')
+        records = [ #geosjon2json
+            feature.get("properties", {})
+            for feature in features
+        ]
+        return pd.DataFrame(records)
+
+    def query(self, sql):
+        data = self.data
+        return duckdb.sql(sql).fetchdf().to_dict("records")

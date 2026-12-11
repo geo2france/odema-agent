@@ -6,7 +6,7 @@ from odema_agent.odema import get_household_wastes
 from odema_agent.banatic import search_epci
 
 from dotenv import load_dotenv
-from smolagents import REMOVE_PARAMETER, CodeAgent, ToolCallingAgent, OpenAIModel, tool
+from smolagents import REMOVE_PARAMETER, ToolCallingAgent, OpenAIModel, tool
 
 
 load_dotenv()
@@ -174,7 +174,7 @@ agent = ToolCallingAgent(
     - Calculs intermédiaires : conserve toujours la précision maximale des données sources. Ne procède à aucun arrondi intermédiaire susceptible de dégrader la précision des résultats finaux.    
 
     Références des données :
-    - Lorsque les données proviennent d'un jeu de données dont les métadonnées sont fournies, ajoute systématiquement un lien vers sa fiche de métadonnées.
+    - Lorsque l'outil retourne des métadonnées, ajoute systématiquement un lien vers sa fiche de métadonnées.
     - Présente ce lien précédé de la mention "Source :"
     - N'invente jamais une url
     """

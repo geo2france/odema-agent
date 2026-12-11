@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = [
+    "duckdb>=1.5.6",
     "litellm>=1.109.1",
     "matplotlib>=3.10.9",
     "owslib>=0.35.0",

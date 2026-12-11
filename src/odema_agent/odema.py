@@ -1,184 +1,85 @@
-import re
-import pandas as pd
+from typing import Literal
 from smolagents.tools import tool
-import requests
-from odema_agent.banatic import get_epci, search_epci
-from odema_agent.tools import Ambiguous, Error, NoData, NotFound, Success, WfsDataTool
+from odema_agent.tools import Error, Success, WFSDataset
 
 # --------------------------------------------------
 # Outil Odema
 # --------------------------------------------------
 
+G2F_OWS_URL = "https://www.geo2france.fr/geoserver/odema/ows"
+
 
 
 @tool
-def get_household_wastes(
-    territory: str | list[str], 
-    annee: int | list[int], 
-    details: list[str] = []) -> str:
+def get_household_wastes( sql: str,
+                           geographic_level: Literal["EPCI", "REGION"] = "EPCI"
+                         ) -> list[dict]:
     """
-    Récupère les tonnages de déchets ménagers collectés pour un territoire (EPCI ou Région)
-    et une année donnée. Les données indique le type de déchets collecté (lib_dechet) et le mode de traitement vers
+    Exécute une requête SQL sur les données de déchets et retourne les résultats
+    sous forme d'une liste de dictionnaires Python.
+
+    Le jeu de données interrogé concerne les déchets collectés par territoire (EPCI ou Région)
+    et année. Les données indique le type de déchets collecté (lib_dechet) et le mode de traitement vers
     lequel il est orienté (lib_traitement).
     Ne pas appeler plusieurs fois cet outil avec les même arguments, sauf en cas d'erreur réseau.
-         
+
+    La table à utiliser dans les requêtes SQL s'appelle `data`.
+
+    Exemple de requête :
+        SELECT annee, SUM(tonnage) AS tonnage_total
+        FROM data
+        WHERE epci_siren = '200043263'
+        GROUP BY annee
+        ORDER BY annee
+
+    Chaque dictionnaire représente une ligne du résultat SQL :
+    les clés correspondent aux noms des colonnes et les valeurs aux données
+    associées. Les valeurs NULL en SQL sont retournées sous forme de None.
+
+    Les données disponibles comprennent notamment :
+    - annee : année de collecte des données.
+    - epci_nom, epci_nom_court, epci_siren : informations territoriales. Uniquement pour le niveau EPCI.
+    - code_dechet, lib_dechet : catégorie de déchets.
+    - code_traitement, lib_traitement : mode de traitement.
+    - tonnage : tonnage total en tonnes.
+    - ratio_hab : tonnage rapporté à la population (kg/hab).
+    - tonnage_pap, ratio_hab_pap : tonnage et ratio en porte-à-porte (pap = porte-à-porte).
+    - tonnage_dechetterie, ratio_hab_dechetterie : tonnage et ratio en déchèterie.
+    - population : population de référence.
 
     Args:
-        territory: Listes des territoires (noms ou code SIREN de 9 chiffres).
-        annee: Liste des années de collecte des déchets.
-        details: Liste des dimensions à détailler dans les résultats.
-            Valeurs possibles :
-            - "lib_dechet" : détail par type de déchet.
-            - "lib_traitement" : détail par type de traitement.
-            - "territory" : détail par territoire
+        sql: Requête SQL DuckDB à exécuter sur les données disponibles.
+             Utiliser les noms de colonnes existants et les fonctions SQL
+             pour filtrer, agréger ou regrouper les résultats.
+
+        geographic_level: Niveau géographique des données à interroger.
+            Valeurs possibles : "EPCI" ou "REGION". Il ne correspond PAS à une colonne SQL et ne doit
+            jamais être utilisé dans la requête SQL.
+
+    Returns:
+        list[dict]: Liste des lignes retournées. Chaque ligne est un dictionnaire
+        associant les noms des colonnes à leurs valeurs. Une liste vide est
+        retournée si aucune ligne ne correspond à la requête.
     """
-
-    annee = annee if isinstance(annee, list) else [annee]
-
-    territory = territory if isinstance(territory, list) else [territory]
-
-
-    if all(a < 2017 or (a <= 2023 and a % 2 == 0) for a in annee):
-        return NoData(message=f"Aucune enquête n'a été menée pour les années {annee}.")
-
-
-    # Cette partie est un peu fragile
-    # TODO Construire une fonction search_epci plus robuste, qui supporte des noms, des siren, voir un mixte des deux.
-
-    if not territory or any( str(value).strip().lower() == "hauts-de-france" for value in territory ):
-        resolved_territory = [{"name" : "Hauts-de-France", "nature_juridique": 'Région'}]
-    elif all(re.fullmatch(r"\d{9}", str(value).strip()) for value in territory):
-        sirens = [value.strip() for value in territory]
-        # Vérifier d'abord que tous les SIREN sont valides !
-        resolved_territory = [get_epci(siren)["results"][0] for siren in sirens]
-        # Recherche directe par SIREN
-    else:
-        resolved_territories = []
-        ambiguous_territories = []
-        not_found = []
-
-        for territory_name in territory:
-            search_result = search_epci(nom=territory_name)
-
-            if search_result.get("status") == "ambiguous":
-                candidates = [
-                    {"name": e["nom"], "siren": e["siren"]}
-                    for e in search_result["results"]
-                ]
-                ambiguous_territories.append({
-                    "territory": territory_name,
-                    "candidates": candidates
-                })
-
-            elif search_result.get("status") == "resolved":
-                resolved_territories.append(search_result["results"][0])
-
-            elif search_result.get("status") == "not_found":
-                not_found.append(territory_name)
-
-            else:
-                return Error(message="Erreur lors de la résolution des EPCI.")
-
-        if ambiguous_territories:
-            return Ambiguous(
-                message="Merci de préciser les EPCI correspondant aux territoires ambigus.",
-                results=ambiguous_territories
-            )
-
-        if not_found:
-            return NotFound(
-                message=f"Impossible de trouver les EPCI suivants : {', '.join(not_found)}"
-            )
-
-        resolved_territory = resolved_territories
-
-    url = "https://www.geo2france.fr/geoserver/odema/ows"
-
-    if resolved_territory[0].get('nature_juridique') == "Région" :
-        conditions = [{ "field": "annee", "op":"in", "value": annee}]
+    if geographic_level.upper() == 'EPCI':
+        layername = "odema:destination_dma_epci_harmonise"
+        metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
+                             "Destination des déchets ménagers par EPCI", "producer": "Odema"}
+    elif geographic_level.upper() == 'REGION':
+        layername = "odema:destination_dma_region_v2"
         metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/", "name":
                       "Destination des déchets ménagers dans les Hauts-de-France", "producer": "Odema"}
     else :
-        conditions = [{ "field": "annee", "op":"in", "value": annee}, { "field": "epci_siren", "op":"in", "value": [t["siren"] for t in resolved_territory ] }]
-        metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
-                             "Destination des déchets ménagers par EPCI", "producer": "Odema"}
-
-    layer = WfsDataTool(url=url, layer="odema:destination_dma_region_v2" if resolved_territory[0].get('nature_juridique') == "Région" 
-                        else "odema:destination_dma_epci_harmonise")
-
-    features = layer.get_data(conditions=conditions).get('features')
+        return Error(
+        message=(
+            f"Niveau géographique invalide : '{geographic_level}'. "
+            "Valeurs acceptées : 'EPCI' ou 'REGION'."
+        ),
+        retryable=False
+    )
     
-    records = [ #geosjon2json
-        feature.get("properties", {})
-        for feature in features
-    ]
+    data = WFSDataset(url=G2F_OWS_URL, layername=layername).query(sql)
+
+    # Tester ici la validité du jeux de données ?
     
-    if len(records) < 1 :
-      return NoData(message= f"Aucune donnée disponible pour l'EPCI {sirens} " # Attention, ValueError sur siren.
-        f"en {annee}. Aucune enquête n'a peut-être été réalisée ou l'EPCI n'a pas répondu.")
-
-    df = pd.DataFrame(records)
-
-    if resolved_territory[0].get('nature_juridique') == "Région" :
-        df["territory"] = resolved_territory[0]["name"]
-        populations = (
-            df.groupby(["annee"], dropna=False)
-            ["population"]
-            .max()
-            .reset_index()
-        )
-    else :
-        df["territory"] = df["epci_nom"] + " (" + df["epci_siren"].astype(str) + ")"
-        populations = (
-            df.groupby(["annee", "epci_siren"], dropna=False)
-            ["population"]
-            .max()
-            .reset_index()
-        )
-
-
-    print(df)
-    print(populations)
-
-
-# Enrichissement de resolved_territory (ajout des populations)
-
-    for territory in resolved_territory:
-        if territory.get('nature_juridique') == "Région" :
-            territory["populations"] = (
-                populations[
-                    ["annee", "population"]
-                ]
-                .set_index("annee")["population"]
-                .to_dict()
-            )
-        else :
-            siren = territory.get("siren")
-
-            if siren:
-                territory["populations"] = (
-                    populations.loc[
-                        populations["epci_siren"].astype(str) == str(siren),
-                        ["annee", "population"]
-                    ]
-                    .set_index("annee")["population"]
-                    .to_dict()
-                )
-
-    if details:
-        result = (
-            df.groupby(["annee"]+details, dropna=False)
-            .agg(tonnage=("tonnage", "sum"))
-            .reset_index()
-        )
-    else:
-        result = (
-            df.groupby("annee", dropna=False)
-            .agg(tonnage=("tonnage", "sum"))
-            .reset_index()
-        )
-
-    return Success(result= {"territory": resolved_territory,
-                            "metadata": metadata,
-                            "data":result.to_json(index=False, double_precision=2, orient="records")} )
-
+    return Success(result={"data":data, "metadata":metadata})
