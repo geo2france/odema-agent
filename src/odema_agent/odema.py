@@ -66,8 +66,8 @@ def get_household_wastes( sql: str,
         metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/c60bd751-b4e3-4eb0-bbf0-d2252d705105", "name":
                              "Destination des déchets ménagers par EPCI", "producer": "Odema"}
     elif geographic_level.upper() == 'REGION':
-        layername = "odema:destination_dma_region_v2"
-        metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/", "name":
+        layername = "odema:destination_dma_region"
+        metadata =  {"url":"https://www.geo2france.fr/geonetwork/odema/datahub/dataset/856cfb3a-46af-4429-931e-d9f0a91b5079", "name":
                       "Destination des déchets ménagers dans les Hauts-de-France", "producer": "Odema"}
     else :
         return Error(
