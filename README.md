@@ -22,6 +22,19 @@ Le modèle peut aussi apporter un premier niveau d'analyse à partir des donnée
 
 Pour utiliser l'interface de démonstration : ```uv run src/odema_agent/ui.py```
 
+## Image Docker
+
+À chaque publication d'une release GitHub, l'image est construite et publiée dans
+GitHub Container Registry sous `ghcr.io/geo2france/odema-agent`, avec le tag de la
+release. Le tag `latest` est également mis à jour pour les releases stables.
+
+```sh
+docker pull ghcr.io/geo2france/odema-agent:<tag-de-la-release>
+```
+
+Le workflow utilise le `GITHUB_TOKEN` et ne nécessite pas de secret supplémentaire.
+La visibilité du package GHCR se règle dans les paramètres du package.
+
 ## Exemple de questions
 
 - Quelle est la quantité déchets collectés à Lille en 2024 ?
